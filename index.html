@@ -123,6 +123,7 @@ table.league .pts-col{font-weight:700;color:var(--gold);}
 .modal-overlay.active{display:flex;}
 .modal{background:var(--panel);border:1px solid var(--border);border-top:4px solid var(--gold);border-radius:8px;width:100%;max-width:420px;padding:22px 24px;}
 .modal h2{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.03em;font-size:1.1rem;margin:0 0 2px;}
+.player-modal-cost{font-family:var(--font-mono);text-transform:none;letter-spacing:normal;color:var(--gold);font-size:.8rem;font-weight:400;margin-left:8px;vertical-align:middle;}
 .modal .modal-sub{color:var(--gold);font-family:var(--font-mono);font-size:.85rem;margin-bottom:16px;}
 .goal-row{display:grid;grid-template-columns:50px 1fr auto;gap:10px;align-items:center;padding:7px 4px;font-size:.85rem;border-bottom:1px solid rgba(45,90,62,.4);}
 .goal-row .gw-tag{font-family:var(--font-mono);color:var(--chalk-dim);font-size:.75rem;}
@@ -638,7 +639,7 @@ table.cup-group-table td.cup-pts-cell{font-weight:700;color:var(--gold);}
 <!-- PLAYER GOALS MODAL -->
 <div class="modal-overlay" id="player-modal-overlay">
   <div class="modal">
-    <h2 id="player-modal-name">Player Name</h2>
+    <h2 id="player-modal-name"><span id="player-modal-name-text">Player Name</span><span class="player-modal-cost" id="player-modal-cost"></span></h2>
     <div class="modal-sub" id="player-modal-total">0 goals</div>
     <div class="player-history-link-wrap" id="player-modal-history-link-wrap" style="display:none;">
       <span class="player-history-link" id="player-modal-history-link">View Previous Seasons</span>
@@ -779,7 +780,7 @@ function renderTable() {
     const relClass = (i === total - 3) ? ' class="relegation-row"' : '';
     return `<tr${relClass}>
       <td class="pos-col">${r.position}</td>
-      <td class="team-name">${prizeBadgesFor(r.team)}${esc(r.team)}</td>
+      <td class="team-name">${prizeBadgesFor(r.team)}<span class="team-link" data-team="${esc(r.team)}">${esc(r.team)}</span></td>
       <td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td>
       <td>${r.goals_for}</td><td>${r.goals_against}</td>
       <td>${r.goal_diff > 0 ? '+' + r.goal_diff : r.goal_diff}</td>
@@ -787,6 +788,11 @@ function renderTable() {
     </tr>`;
   }).join('');
 }
+
+document.getElementById('table-body').addEventListener('click', e => {
+  const teamEl = e.target.closest('.team-link');
+  if (teamEl) showTeam(teamEl.dataset.team);
+});
 
 /* FORM TABLE */
 // "Last finished gameweek" — never the live in-progress one, so the Form
@@ -1050,10 +1056,20 @@ function getPlayerGoalBreakdown(playerName) {
 
 let playerModalCurrentName = null;
 
+function getPlayerCurrentCost(playerName) {
+  for (const t of DATA.teams) {
+    const p = t.players.find(p => p.name === playerName);
+    if (p) return p.cost;
+  }
+  return null;
+}
+
 function showPlayerModal(playerName) {
   playerModalCurrentName = playerName;
   const { entries, total } = getPlayerGoalBreakdown(playerName);
-  document.getElementById('player-modal-name').textContent = playerName;
+  document.getElementById('player-modal-name-text').textContent = playerName;
+  const cost = getPlayerCurrentCost(playerName);
+  document.getElementById('player-modal-cost').textContent = cost != null ? `£${cost}` : '';
   document.getElementById('player-modal-total').textContent =
     total + (total === 1 ? ' goal' : ' goals') + ' this season';
 
